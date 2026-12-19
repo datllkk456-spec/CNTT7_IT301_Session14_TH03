@@ -1,130 +1,75 @@
-# PHÂN TÍCH BÀI TẬP – QUẢN LÝ ĐƠN HÀNG
-
-> Phiên bản học tập sử dụng đơn hàng sản phẩm thông thường, tập trung vào cấu trúc dữ liệu `dict`, `set`, xử lý chuỗi và phân tích độ phức tạp.
+# Phân tích và thiết kế: đơn thuốc An Khang
 
 ## 1. Input / Output
 
-### Input
-- Số điện thoại khách hàng: sau khi bỏ khoảng trắng, phải gồm 10 chữ số và bắt đầu bằng `0`.
-- Danh sách sản phẩm: các phần tử cách nhau bởi dấu phẩy, theo dạng `MÃ xSỐ_LƯỢNG`.
-- Mã sản phẩm: từ 2 đến 8 ký tự chữ hoặc số; không phân biệt chữ hoa/chữ thường.
-- Số lượng mỗi sản phẩm: từ 1 đến 10.
-- Mã đơn hàng: người dùng nhập khi muốn hủy đơn.
+| **Chức năng** | **Dữ liệu nhập (kiểu)** | **Kết quả in ra khi hợp lệ** | **Thông báo trong các bẫy** |
+|---|---|---|---|
+| Tạo đơn | Số điện thoại (str), danh sách thuốc (str) | `Tạo đơn thành công: DT0004` | `Lỗi: Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0`; `Lỗi: Dòng thuốc sai dạng: <phần sai>`; `Lỗi: Thuốc lặp trong đơn: <MÃ>`; số lượng phải từ 1 đến 10 |
+| Tra cứu danh sách đơn | Số điện thoại (str), lựa chọn `1` | `Các đơn: DT0001, DT0003` | `Lỗi: Khách <số> chưa có đơn`; lỗi số điện thoại không hợp lệ |
+| Tra thuốc mua nhiều nhất | Số điện thoại (str), lựa chọn `2` | `Mua nhiều nhất: VITC (4)` | `Lỗi: Khách <số> chưa có đơn`; lỗi số điện thoại không hợp lệ |
+| Hủy đơn | Mã đơn (str) | `Đã hủy đơn DT0001` | `Lỗi: Không có đơn <MÃ>` |
+| Thoát | Lựa chọn `4` | `Đã thoát chương trình.` | Không có |
 
-### Output
-- Tạo đơn: mã đơn mới nếu dữ liệu hợp lệ.
-- Tra cứu: danh sách mã đơn đang hoạt động và sản phẩm có tổng số lượng cao nhất.
-- Hủy đơn: thông báo hủy thành công hoặc lỗi nếu mã đơn không tồn tại.
-- Dữ liệu không hợp lệ: thông báo lỗi tương ứng.
+Các bẫy cần xử lý:
+- Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng `0`. Có thể nhập khoảng trắng ở đầu hoặc cuối.
+- Dòng thuốc phải đúng dạng `MÃ x SỐ_LƯỢNG`, mã thuốc dài từ 2 đến 8 ký tự chữ hoặc số.
+- Số lượng thuốc phải từ 1 đến 10.
+- Không được nhập trùng mã thuốc trong cùng một đơn, không phân biệt chữ hoa và chữ thường.
+- Khách chưa có đơn hoặc mã đơn không tồn tại phải báo lỗi, chương trình không bị dừng.
+- Đơn không hợp lệ không được tạo mã mới.
 
-## 2. Cấu trúc dữ liệu
+## 2. Luồng chương trình
 
-### `orders`
-Dictionary lưu toàn bộ đơn đang hoạt động:
+1. Khởi tạo sổ đơn bằng `make_book()`, gồm ba đơn mẫu của hai khách hàng.
+2. Hiển thị menu chính và nhận lựa chọn từ người dùng.
+3. Nếu chọn `1 - Tạo đơn`:
+   - Nhập số điện thoại và danh sách thuốc.
+   - Kiểm tra số điện thoại.
+   - Phân tích danh sách thuốc, kiểm tra định dạng, số lượng và thuốc trùng.
+   - Nếu hợp lệ, tạo mã đơn, lưu vào `orders` và cập nhật `by_phone`.
+4. Nếu chọn `2 - Tra cứu theo khách`:
+   - Nhập số điện thoại và lựa chọn chức năng phụ.
+   - Chọn `1`: lấy danh sách mã đơn từ `by_phone`.
+   - Chọn `2`: cộng tổng số lượng từng loại thuốc trong các đơn của khách, tìm thuốc có tổng số lượng lớn nhất.
+   - Nếu bằng nhau, chọn thuốc xuất hiện trước.
+5. Nếu chọn `3 - Hủy đơn`:
+   - Nhập mã đơn.
+   - Tìm đơn trong `orders`.
+   - Nếu tồn tại, xóa đơn khỏi `orders` và xóa mã đơn khỏi danh sách tương ứng trong `by_phone`.
+   - Nếu khách không còn đơn, xóa luôn khóa số điện thoại khỏi `by_phone`.
+6. Nếu chọn `4 - Thoát`, kết thúc chương trình.
+7. Nếu dữ liệu không hợp lệ, in thông báo lỗi và quay lại menu chính.
 
-```python
-orders = {
-    "DH000001": {
-        "order_id": "DH000001",
-        "phone": "0901234567",
-        "items": [
-            {"code": "SP001", "quantity": 2}
-        ]
-    }
-}
-```
+## 3. Hai dict sau từng thao tác
 
-Tra cứu đơn theo mã trung bình là O(1).
+Ban đầu, `make_book()` tạo ba đơn mẫu:
 
-### `customers`
-Dictionary lập chỉ mục đơn hàng theo số điện thoại:
+| **Thao tác** | **orders** | **by_phone** |
+|---|---|---|
+| Khởi tạo | `DT0001: {phone: 0912345678, items: [(PARA, 2), (VITC, 1)]}`; `DT0002: {phone: 0987654321, items: [(AMOX, 1)]}`; `DT0003: {phone: 0912345678, items: [(VITC, 3)]}` | `0912345678: [DT0001, DT0003]`; `0987654321: [DT0002]` |
+| Tạo đơn cho `0912345678`, thuốc `PARA x1` | Thêm `DT0004: {phone: 0912345678, items: [(PARA, 1)]}` | `0912345678: [DT0001, DT0003, DT0004]`; `0987654321: [DT0002]` |
+| Hủy `DT0001` | Xóa `DT0001`, còn `DT0002`, `DT0003`, `DT0004` | `0912345678: [DT0003, DT0004]`; `0987654321: [DT0002]` |
 
-```python
-customers = {
-    "0901234567": {
-        "DH000001": order_object,
-        "DH000002": order_object
-    }
-}
-```
+Trong đó:
+- `orders` lưu thông tin chi tiết của từng đơn theo mã đơn.
+- `by_phone` lưu danh sách mã đơn theo số điện thoại khách hàng.
+- Hai dict được cập nhật đồng thời khi tạo hoặc hủy đơn để dữ liệu luôn thống nhất.
 
-Nhờ chỉ mục này, chương trình chỉ duyệt các đơn của khách hàng đang tra cứu, không duyệt toàn bộ `orders`.
+## 4. Thời điểm tạo mã đơn; Big-O tra theo khách
 
-### `set`
-Trong `parse_items`, một `set` lưu các mã sản phẩm đã xuất hiện trong đơn. Trước khi thêm sản phẩm, chương trình kiểm tra mã đã tồn tại hay chưa để phát hiện trùng lặp. Mã được chuyển thành chữ hoa trước khi kiểm tra.
+### Thời điểm tạo mã đơn
 
-## 3. Luồng xử lý
+Chỉ tạo mã đơn sau khi số điện thoại và toàn bộ danh sách thuốc đã được kiểm tra hợp lệ.
 
-### Tạo đơn
-1. Chuẩn hóa và kiểm tra số điện thoại.
-2. Tách chuỗi sản phẩm bằng dấu phẩy.
-3. Kiểm tra định dạng, mã sản phẩm và số lượng.
-4. Dùng `set` phát hiện mã trùng.
-5. Chỉ sau khi tất cả dữ liệu hợp lệ mới cấp mã đơn.
-6. Lưu đơn vào `orders` và `customers`.
+Ví dụ: nếu đơn nhập sai định dạng thuốc hoặc có thuốc trùng thì chương trình báo lỗi và không tăng `next`.
 
-Nếu dữ liệu không hợp lệ, mã đơn kế tiếp không bị thay đổi.
+Cách làm này giúp mã đơn liên tục, không bị mất mã do đơn không hợp lệ.
 
-### Tra cứu khách hàng
-1. Chuẩn hóa số điện thoại.
-2. Lấy trực tiếp nhóm đơn từ `customers`.
-3. Duyệt các sản phẩm trong những đơn còn hoạt động.
-4. Cộng tổng số lượng theo mã sản phẩm.
-5. Chọn sản phẩm có tổng số lượng cao nhất.
+### Big-O tra theo khách
 
-Nếu có nhiều sản phẩm bằng số lượng, sản phẩm được gặp trước sẽ được chọn.
+- Tra danh sách đơn của khách: trung bình `O(1)` để lấy danh sách mã đơn từ `by_phone`.
+- Lấy toàn bộ mã đơn của khách: `O(k)`, với `k` là số đơn của khách đó.
+- Tìm thuốc mua nhiều nhất: `O(k × m)`, với `k` là số đơn của khách và `m` là số loại thuốc trung bình trong mỗi đơn.
+- Không cần duyệt toàn bộ `n` đơn trong `orders` để tìm đơn của một khách.
 
-### Hủy đơn
-1. Tìm đơn trong `orders`.
-2. Xóa đơn khỏi `orders`.
-3. Xóa đơn khỏi nhóm tương ứng trong `customers`.
-4. Nếu khách không còn đơn nào, xóa khóa số điện thoại khỏi `customers`.
-
-## 4. Phân tích độ phức tạp
-
-Ký hiệu:
-- `k`: số sản phẩm trong đơn mới.
-- `m`: số đơn của khách hàng được tra cứu.
-- `p`: tổng số dòng sản phẩm trong `m` đơn.
-- `N`: tổng số đơn trong hệ thống.
-
-| Thao tác | Độ phức tạp trung bình | Giải thích |
-|---|---:|---|
-| Kiểm tra mã sản phẩm trùng | O(k) | Duyệt danh sách và tra cứu `set` |
-| Tạo đơn | O(k) | Kiểm tra sản phẩm và cập nhật hai dict |
-| Tìm khách hàng | O(1) | Truy cập trực tiếp bằng khóa dict |
-| Tra cứu thống kê | O(p) | Chỉ duyệt sản phẩm thuộc đơn của khách |
-| Hủy đơn | O(1) trung bình | Tra cứu và xóa bằng khóa dict |
-
-Điểm quan trọng: tra cứu khách hàng không phải O(N). Phần thống kê phụ thuộc vào số đơn và số sản phẩm của chính khách hàng đó.
-
-## 5. Kiểm thử
-
-Chạy:
-
-```bash
-python kiem_tra.py
-```
-
-Bộ kiểm thử bao gồm:
-- Số điện thoại hợp lệ và không hợp lệ.
-- Mã sản phẩm không phân biệt hoa/thường.
-- Mã sản phẩm trùng.
-- Dòng sản phẩm sai định dạng.
-- Số lượng bằng 0 hoặc lớn hơn 10.
-- Dòng trống do dấu phẩy thừa.
-- Đơn không hợp lệ không làm mất mã đơn.
-- Trường hợp hòa số lượng sản phẩm.
-- Hủy đơn, hủy đơn đã hủy và hủy hết đơn của khách.
-- Dữ liệu mẫu.
-- 30.000 đơn, 3.000 khách hàng và 3.000 lượt tra cứu.
-
-Thời gian kiểm thử phụ thuộc cấu hình máy. Bài kiểm thử hiệu năng đặt ngưỡng 3 giây theo yêu cầu bài thực hành.
-
-## 6. Chạy chương trình
-
-```bash
-python main.py
-```
-
-Chương trình nạp sẵn ba đơn mẫu để có thể thử tra cứu ngay.
+Nhờ sử dụng `by_phone`, việc tra cứu chỉ xử lý các đơn thuộc khách cần tìm, thay vì duyệt toàn bộ sổ đơn.
